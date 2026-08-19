@@ -14,6 +14,7 @@ Install list:
 - oh-my-zsh
 - git
 - gh
+- lazygit
 - tmux
 - bob & neovim
 - aerospace
