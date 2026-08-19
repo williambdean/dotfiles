@@ -23,13 +23,13 @@ The Headless Kernel allows you to:
 Locate the harness and alias it for easy access:
 
 ```bash
-HARNESS=$(find . -name harness.py -path "*/headless-kernel/*" 2>/dev/null | head -1)
+HARNESS=$(find . -name cli.py -path "*/headless-kernel/*" 2>/dev/null | head -1)
 ```
 
 Or use the script directly from its known location relative to the dotfiles root:
 
 ```bash
-HARNESS=skills/headless-kernel/scripts/harness.py
+HARNESS=skills/headless-kernel/cli.py
 ```
 
 Then use `$HARNESS` in all commands below. To verify: `uv run $HARNESS path`.
@@ -194,6 +194,7 @@ uv run $HARNESS ps
 - **Autoreload**: Sessions start with `%load_ext autoreload` and `%autoreload 2`.
 - **Overwrite Pattern**: Sending a file overwrites existing variables. Use this to update your model or data without losing expensive objects already in memory.
 - **Status Summary**: After starting or updating a kernel, always provide a "Useful Commands" block.
+- **Inspect Kernel State**: Before building on an existing session, inventory what's already in memory: `uv run $HARNESS exec "print([k for k in globals() if not k.startswith('_')])"`. For name + type summaries, see the state-inspection pattern in `examples.md`.
 - **Avoid `$` in `exec`**: Shell interprets `$` in `exec "..."` strings, causing breakage (e.g., `exec "print(f'${x}')"`). Use the heredoc pattern (`cat <<'PYEOF' | uv run $HARNESS send -`) for any code containing `$`, backticks, or curly braces.
 - **State Persistence**: The kernel holds variables across calls indefinitely. For expensive objects (large DataFrames, fitted models), save them between sessions:
   ```bash

@@ -1,15 +1,28 @@
 import argparse
 import gc
 import json
+import os
 import subprocess
 import sys
 import time
+import signal
 from pathlib import Path
 
 from jupyter_client import BlockingKernelClient
 
 
+# CLI-provided project name (set at runtime from parsed args)
+CLI_PROJECT = None
+
+
 def project_name():
+    # Priority: CLI flag > HARNESS_PROJECT env var > discover from cwd
+    if CLI_PROJECT:
+        return CLI_PROJECT
+    env_proj = os.environ.get("HARNESS_PROJECT")
+    if env_proj:
+        return env_proj
+
     root = Path.cwd().resolve()
     git_dir = root / ".git"
     while not git_dir.exists():
@@ -49,7 +62,20 @@ def start_kernel(session="default", use_repl=False, force=False):
             )
             sys.exit(1)
 
-    cmd = ["uv", "run", "python", "-m", "ipykernel_launcher", f"--f={kernel_file}"]
+    # Force the kernel to use IPC transport (local-only) and bind to localhost.
+    # IPC avoids TCP and removes the "running over TCP without encryption" warning
+    # on platforms/zmq builds that support IPC. We also set ip to 127.0.0.1
+    # as a fallback to ensure the kernel doesn't bind to all interfaces.
+    cmd = [
+        "uv",
+        "run",
+        "python",
+        "-m",
+        "ipykernel_launcher",
+        f"--f={kernel_file}",
+        "--IPKernelApp.transport=ipc",
+        "--IPKernelApp.ip=127.0.0.1",
+    ]
 
     print(f"Starting kernel '{session}'...", file=sys.stderr)
 
@@ -189,6 +215,124 @@ def stop_kernel(session="default"):
         print(f"Removed {kernel_file}", file=sys.stderr)
 
 
+def kill_kernel(session="default", force=False, dry_run=False):
+    """Forcefully kill kernel processes associated with a session.
+
+    Strategy:
+    1. Try graceful shutdown via existing stop_kernel()
+    2. If kernel still appears alive, search the process table (limited to the
+       current user) for commands containing the connection file path and send
+       SIGTERM, then optionally SIGKILL.
+    3. Remove the connection file if present.
+
+    dry_run only reports what would be done without sending any signals.
+    """
+    kernel_file = get_kernel_file(session)
+    if not kernel_file.exists():
+        print(f"No kernel file found for session '{session}'.", file=sys.stderr)
+        return
+
+    # 1) Attempt graceful shutdown
+    if dry_run:
+        print(
+            f"[dry-run] Would attempt graceful shutdown of session '{session}'",
+            file=sys.stderr,
+        )
+    else:
+        try:
+            stop_kernel(session=session)
+        except Exception:
+            # stop_kernel already prints warnings; proceed to forceful cleanup
+            pass
+
+    if not kernel_file.exists():
+        if dry_run:
+            print(
+                f"[dry-run] Graceful shutdown would remove {kernel_file}",
+                file=sys.stderr,
+            )
+        return
+
+    # 2) Find processes (owned by the current user) referencing the connection file
+    try:
+        ps = subprocess.run(
+            ["ps", "-ax", "-o", "pid=,uid=,command="], capture_output=True, text=True
+        )
+        lines = ps.stdout.splitlines()
+    except Exception as e:
+        print(f"Warning: could not list processes: {e}", file=sys.stderr)
+        lines = []
+
+    uid = os.getuid()
+    needle = str(kernel_file)
+    pids = []
+    for line in lines:
+        parts = line.strip().split(None, 2)
+        if len(parts) != 3:
+            continue
+        pid_str, uid_str, cmd = parts
+        if uid_str != str(uid):
+            continue
+        if needle in cmd:
+            try:
+                pids.append(int(pid_str))
+            except ValueError:
+                continue
+
+    if not pids:
+        print(
+            f"Warning: no processes found matching {kernel_file} for uid {uid}",
+            file=sys.stderr,
+        )
+        return
+
+    if dry_run:
+        print(
+            f"[dry-run] Would terminate PIDs: {', '.join(str(p) for p in pids)}",
+            file=sys.stderr,
+        )
+        return
+
+    # 3) Send SIGTERM first
+    for pid in pids:
+        try:
+            print(f"Terminating PID {pid}...", file=sys.stderr)
+            os.kill(pid, signal.SIGTERM)
+        except Exception as e:
+            print(f"Warning: failed to terminate {pid}: {e}", file=sys.stderr)
+
+    # Wait briefly for processes to exit
+    remaining = []
+    for _ in range(10):
+        time.sleep(0.3)
+        remaining = []
+        for pid in pids:
+            try:
+                os.kill(pid, 0)
+                remaining.append(pid)
+            except OSError:
+                pass
+        if not remaining:
+            break
+
+    # 4) If still remaining and force requested, escalate to SIGKILL
+    if remaining and force:
+        for pid in remaining:
+            try:
+                print(f"Killing PID {pid}...", file=sys.stderr)
+                os.kill(pid, signal.SIGKILL)
+            except Exception as e:
+                print(f"Warning: failed to kill {pid}: {e}", file=sys.stderr)
+
+    # 5) Remove the connection file if it still exists
+    if kernel_file.exists():
+        try:
+            kernel_file.unlink()
+            print(f"Removed {kernel_file}", file=sys.stderr)
+        except Exception as e:
+            print(f"Warning: could not remove {kernel_file}: {e}", file=sys.stderr)
+
+
 def locate(session="default"):
     kernel_file = get_kernel_file(session)
     if kernel_file.exists():
@@ -223,11 +367,32 @@ def list_sessions():
         print("No sessions found.")
         return
 
-    print(f"{'Session':<12} {'Status':<8}  {'Connection File'}")
-    print("-" * 60)
+    # Build rows first so we can compute dynamic widths for neat alignment
+    header_session = "Session"
+    header_status = "Status"
+    header_conn = "Connection File"
+
+    rows = []
     for name, path, alive in sessions:
         status = "alive" if alive else "dead"
-        print(f"{name:<12} {status:<8}  {path}")
+        rows.append((name, status, path))
+
+    name_w = max(len(header_session), max((len(r[0]) for r in rows), default=0))
+    status_w = max(len(header_status), max((len(r[1]) for r in rows), default=0))
+    conn_w = max(len(header_conn), max((len(r[2]) for r in rows), default=0))
+
+    # Format header and rows
+    header = f"{header_session:<{name_w}}  {header_status:<{status_w}}  {header_conn}"
+    formatted_rows = [f"{r[0]:<{name_w}}  {r[1]:<{status_w}}  {r[2]}" for r in rows]
+
+    # Separator length should cover the longest printed line (or at least 60)
+    max_line_len = max(len(header), max((len(r) for r in formatted_rows), default=0))
+    sep_len = max(60, max_line_len)
+
+    print(header)
+    print("-" * sep_len)
+    for line in formatted_rows:
+        print(line)
 
 
 def _check_alive(kernel_file):
@@ -282,8 +447,33 @@ def console(session="default"):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Agnostic Headless Kernel CLI")
-    parser.add_argument("-s", "--session", default="default", help="Session name")
+    parser.add_argument(
+        "-p",
+        "--project",
+        help="Project name to use for the harness directory (overrides HARNESS_PROJECT)",
+    )
+    parser.add_argument(
+        "-s",
+        "--session",
+        dest="session_pre",
+        help="Session name (before subcommand)",
+    )
     subparsers = parser.add_subparsers(dest="command")
+
+    def add_session_args(subparser):
+        subparser.add_argument(
+            "-s",
+            "--session",
+            dest="session_opt",
+            metavar="session",
+            help="Session name (after subcommand)",
+        )
+        subparser.add_argument(
+            "session_pos",
+            nargs="?",
+            metavar="session",
+            help="Session name",
+        )
 
     start_p = subparsers.add_parser("start")
     start_p.add_argument(
@@ -292,12 +482,35 @@ if __name__ == "__main__":
     start_p.add_argument(
         "-f", "--force", action="store_true", help="Stop existing session and restart"
     )
+    add_session_args(start_p)
 
-    subparsers.add_parser("stop")
-    subparsers.add_parser("locate")
-    subparsers.add_parser("console")
+    stop_p = subparsers.add_parser("stop")
+    add_session_args(stop_p)
+
+    locate_p = subparsers.add_parser("locate")
+    add_session_args(locate_p)
+
+    console_p = subparsers.add_parser("console")
+    add_session_args(console_p)
+
     subparsers.add_parser("path", help="Print the absolute path of this script")
     subparsers.add_parser("ps", help="List active kernel sessions")
+
+    kill_p = subparsers.add_parser(
+        "kill", help="Attempt to kill kernel processes for a session"
+    )
+    kill_p.add_argument(
+        "-f",
+        "--force",
+        action="store_true",
+        help="Escalate to SIGKILL if processes don't exit after SIGTERM",
+    )
+    kill_p.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Show what would be terminated without killing anything",
+    )
+    add_session_args(kill_p)
 
     exec_p = subparsers.add_parser("exec", help="Execute a code string directly")
     exec_p.add_argument(
@@ -308,6 +521,13 @@ if __name__ == "__main__":
         "--detach",
         action="store_true",
         help="Submit and return immediately (don't wait for result)",
+    )
+    exec_p.add_argument(
+        "-s",
+        "--session",
+        dest="session_opt",
+        metavar="session",
+        help="Session name (after subcommand)",
     )
 
     send_p = subparsers.add_parser("send")
@@ -324,47 +544,69 @@ if __name__ == "__main__":
         action="store_true",
         help="Submit and return immediately (don't wait for result)",
     )
+    send_p.add_argument(
+        "-s",
+        "--session",
+        dest="session_opt",
+        metavar="session",
+        help="Session name (after subcommand)",
+    )
 
     args = parser.parse_args()
 
+    # If CLI project was provided, set the module-level override used by project_name()
+    if args.project:
+        CLI_PROJECT = args.project
+
+    # Resolve session from any position: after-subcommand -s > before-subcommand -s
+    # > positional right after the subcommand > default
+    session = (
+        getattr(args, "session_opt", None)
+        or getattr(args, "session_pre", None)
+        or getattr(args, "session_pos", None)
+        or "default"
+    )
+
     if args.command == "start":
-        start_kernel(session=args.session, use_repl=args.repl, force=args.force)
+        start_kernel(session=session, use_repl=args.repl, force=args.force)
     elif args.command == "stop":
-        stop_kernel(session=args.session)
+        stop_kernel(session=session)
     elif args.command == "locate":
-        locate(session=args.session)
+        locate(session=session)
     elif args.command == "console":
-        console(session=args.session)
+        console(session=session)
     elif args.command == "exec":
         if args.code == "-":
             source_code = sys.stdin.read()
         else:
             source_code = args.code
-        send_code(source_code, session=args.session, is_file=False, detach=args.detach)
+        send_code(source_code, session=session, is_file=False, detach=args.detach)
     elif args.command == "path":
         show_path()
     elif args.command == "ps":
         list_sessions()
+    elif args.command == "kill":
+        kill_kernel(session=session, force=args.force, dry_run=args.dry_run)
     elif args.command == "send":
         if args.source == "-":
             source_code = sys.stdin.read()
             send_code(
-                source_code, session=args.session, is_file=False, detach=args.detach
+                source_code, session=session, is_file=False, detach=args.detach
             )
         elif args.code:
             send_code(
-                args.source, session=args.session, is_file=False, detach=args.detach
+                args.source, session=session, is_file=False, detach=args.detach
             )
         else:
             # Check if it's a file, otherwise treat as code if it doesn't look like a path
             path = Path(args.source)
             if path.exists() and path.is_file():
                 send_code(
-                    args.source, session=args.session, is_file=True, detach=args.detach
+                    args.source, session=session, is_file=True, detach=args.detach
                 )
             else:
                 send_code(
-                    args.source, session=args.session, is_file=False, detach=args.detach
+                    args.source, session=session, is_file=False, detach=args.detach
                 )
     else:
         parser.print_help()

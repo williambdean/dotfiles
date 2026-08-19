@@ -14,7 +14,7 @@ public street tree inventory.
 ### 1.1 Start a session
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s trees start --force
+uv run skills/headless-kernel/cli.py -s trees start --force
 ```
 
 ```
@@ -29,7 +29,7 @@ connection file lives in `/tmp/harness/<project-name>/` — no repo pollution.
 ### 1.2 Verify the kernel is alive
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s trees exec "print('hello kernel')"
+uv run skills/headless-kernel/cli.py -s trees exec "print('hello kernel')"
 ```
 
 ```
@@ -41,7 +41,7 @@ The one-liner `exec` form is the fastest way to run code and see output.
 ### 1.3 Fetch street tree data from ArcGIS
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s trees send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s trees send -
 import requests, pandas as pd
 from collections import Counter
 
@@ -72,7 +72,7 @@ in memory for subsequent commands.
 ### 1.4 Compute diversity indices
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s trees send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s trees send -
 import numpy as np
 
 counts = df["SCI_NAME"].value_counts()
@@ -97,7 +97,7 @@ The DataFrame `df` from step 1.3 is still in memory — no need to re-fetch.
 ### 1.5 Classify invasive species
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s trees send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s trees send -
 invasive_list = {
     "Pyrus calleryana": "Callery pear",
     "Ulmus pumila": "Siberian elm",
@@ -139,7 +139,7 @@ Japanese maple       1
 ### 1.6 DBH-as-age proxy (spread dynamics)
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s trees send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s trees send -
 # Small trees (< 10 DBH) suggest recent establishment
 df_inv = df.dropna(subset=["invasive"])
 df_nat = df[df["invasive"].isna()]
@@ -166,7 +166,7 @@ because the city stopped planting them.
 ### 1.7 Life cycle timeline plot
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s trees send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s trees send -
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -235,7 +235,7 @@ open /var/folders/.../T/harness/dotfiles/life_cycle_timeline.png
 ### 1.8 Stop the kernel
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s trees stop
+uv run skills/headless-kernel/cli.py -s trees stop
 ```
 
 ```
@@ -245,7 +245,7 @@ Removed /tmp/harness/dotfiles/kernel_trees.json
 Verify no lingering sessions:
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py ps
+uv run skills/headless-kernel/cli.py ps
 ```
 
 ```
@@ -262,13 +262,13 @@ visualize time series, and align releases to day zero.
 ### 2.1 Start a session
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s movies start --force
+uv run skills/headless-kernel/cli.py -s movies start --force
 ```
 
 ### 2.2 Load box office data
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s movies send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s movies send -
 import pandas as pd
 from datetime import datetime
 
@@ -309,7 +309,7 @@ Date range: 2008-05-02 to 2019-07-02
 ### 2.3 Explore columns and values
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s movies send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s movies send -
 print("Columns:", df.columns.tolist())
 print()
 print("Films by year:")
@@ -348,7 +348,7 @@ Infinity War   2052
 The `exec` form works too for quick inspection:
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s movies exec "df['opening'].describe()"
+uv run skills/headless-kernel/cli.py -s movies exec "df['opening'].describe()"
 ```
 
 ```
@@ -365,7 +365,7 @@ max      357.000
 ### 2.4 Time series plot (calendar dates)
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s movies send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s movies send -
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt, os
@@ -392,7 +392,7 @@ trajectory of early films vs late films.
 ### 2.5 Align to release day zero
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s movies send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s movies send -
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt, os
@@ -431,7 +431,7 @@ to Age of Ultron, then 2 years to Infinity War.
 ### 2.6 Christmas release bump hypothesis
 
 ```bash
-cat <<'PYEOF' | uv run skills/headless-kernel/scripts/harness.py -s movies send -
+cat <<'PYEOF' | uv run skills/headless-kernel/cli.py -s movies send -
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt, os
@@ -477,7 +477,61 @@ between opening weekend and total gross.
 ### 2.7 Stop the kernel
 
 ```bash
-uv run skills/headless-kernel/scripts/harness.py -s movies stop
+uv run skills/headless-kernel/cli.py -s movies stop
+```
+
+---
+
+## Walkthrough 3: Inspecting Kernel State
+
+Kernels are long-lived — variables persist across commands and sessions. When
+picking up work in an existing kernel (yours, or a teammate's after a handoff),
+the first step is an inventory of what is already in memory. This is faster and
+safer than re-running the whole pipeline.
+
+### 3.1 Quick inventory (names only)
+
+Ask the kernel for every user-defined variable:
+
+```bash
+uv run skills/headless-kernel/cli.py -s national-model-review exec "print([name for name in sorted(globals()) if not name.startswith('_') and name not in {'In', 'Out', 'exit', 'quit', 'get_ipython'}])"
+```
+
+```
+['Path', 'SnowflakeClient', 'active_brand', 'brand_df', ..., 'mock_idata', 'model', 'prior_predictive', 'volume']
+```
+
+### 3.2 Inventory with types (recommended)
+
+Names alone include imports (`np`, `pd`, `os`, ...). Filter out modules and
+classes so only data objects remain, and show each one's type:
+
+```bash
+uv run skills/headless-kernel/cli.py -s national-model-review exec "import types; print({k: type(v).__name__ for k, v in globals().items() if not k.startswith('_') and k not in {'In', 'Out', 'exit', 'quit', 'get_ipython', 'types'} and not isinstance(v, (types.ModuleType, type))})"
+```
+
+```
+{'brand_df': 'DataFrame', 'dataset': 'Dataset', 'model': 'MMM',
+ 'mock_idata': 'DataTree', 'prior_predictive': 'DataTree',
+ 'target_by_brand': 'DataArray', 'volume': 'DataArray', ...}
+```
+
+In one glance you know a fitted `MMM` model, an inference-data `DataTree`, and
+the media `DataArray`s are already loaded — skip the pipeline and pick up
+directly.
+
+### 3.3 Drill into a specific object
+
+Once you have a name, inspect just that object to confirm shape and contents
+before building on it:
+
+```bash
+uv run skills/headless-kernel/cli.py -s national-model-review exec "print('data_vars:', list(dataset.data_vars)[:8]); print('dims:', dict(dataset.sizes))"
+```
+
+```
+data_vars: ['volume', 'digital_impressions', 'digital_spend', 'national_digital_impressions', 'national_digital_spend', 'controls']
+dims: {'week': 12, 'brand': 4, 'digital_channel': 2, 'control': 20}
 ```
 
 ---
@@ -489,6 +543,8 @@ Common command forms at a glance.
 | What | Command |
 |---|---|
 | **One-liner** | `uv run $HARNESS exec "print(df.shape)"` |
+| **Inspect kernel state** | `uv run $HARNESS exec "print([k for k in globals() if not k.startswith('_')])"` |
+| **Inspect state with types** | `uv run $HARNESS exec "import types; print({k: type(v).__name__ for k, v in globals().items() if not k.startswith('_') and not isinstance(v, (types.ModuleType, type))})"` |
 | **Multi-line heredoc** | `cat <<'PYEOF' \| uv run $HARNESS send -` |
 | **Run a file** | `uv run $HARNESS send analysis.py` |
 | **Fire-and-forget** | `uv run $HARNESS exec -d "model.sample(2000)"` |
