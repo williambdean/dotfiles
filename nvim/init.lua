@@ -521,6 +521,7 @@ vim.api.nvim_create_autocmd("User", {
     require "config.latest_prs"
     require "config.gist-comments"
     require "config.gist"
+    require "config.copy-code"
     require "config.snippets"
     require "config.link"
     require "config.gitignore"
