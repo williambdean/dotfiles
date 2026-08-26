@@ -80,3 +80,13 @@ This adds a new feature that enables X. Use it like:
 
 For more examples, look at recent merged PRs in this repository.
 ```
+
+## DO NOTS
+
+Do not include obvious things from the GitHub UI. For example:
+
+- files that are changing
+- tests that are being added
+
+The goal is to guide the reviewer and present the motivation for the changes and where
+it originates.
