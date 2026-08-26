@@ -24,6 +24,8 @@ vim.keymap.set("n", "<leader>x", function(args)
   local command
   if python.has_uv() then
     command = "uv run python -i " .. filename
+  elseif python.has_pixi() then
+    command = "pixi run python -i " .. filename
   elseif python.has_ipython() then
     command = "ipython -i " .. filename
   else
