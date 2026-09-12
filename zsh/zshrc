@@ -1,0 +1,259 @@
+# If you come from bash you might have to change your $PATH.
+# export PATH=$HOME/bin:$HOME/.local/bin:/usr/local/bin:$PATH
+
+# Path to your Oh My Zsh installation.
+export ZSH="$HOME/.oh-my-zsh"
+
+# Set name of the theme to load --- if set to "random", it will
+# load a random theme each time Oh My Zsh is loaded, in which case,
+# to know which specific one was loaded, run: echo $RANDOM_THEME
+# See https://github.com/ohmyzsh/ohmyzsh/wiki/Themes
+ZSH_THEME="robbyrussell"
+
+# Set list of themes to pick from when loading at random
+# Setting this variable when ZSH_THEME=random will cause zsh to load
+# a theme from this variable instead of looking in $ZSH/themes/
+# If set to an empty array, this variable will have no effect.
+# ZSH_THEME_RANDOM_CANDIDATES=( "robbyrussell" "agnoster" )
+
+# Uncomment the following line to use case-sensitive completion.
+# CASE_SENSITIVE="true"
+
+# Uncomment the following line to use hyphen-insensitive completion.
+# Case-sensitive completion must be off. _ and - will be interchangeable.
+# HYPHEN_INSENSITIVE="true"
+
+# Uncomment one of the following lines to change the auto-update behavior
+# zstyle ':omz:update' mode disabled  # disable automatic updates
+zstyle ':omz:update' mode auto      # update automatically without asking
+# zstyle ':omz:update' mode reminder  # just remind me to update when it's time
+
+# Uncomment the following line to change how often to auto-update (in days).
+# zstyle ':omz:update' frequency 13
+
+# Uncomment the following line if pasting URLs and other text is messed up.
+# DISABLE_MAGIC_FUNCTIONS="true"
+
+# Uncomment the following line to disable colors in ls.
+# DISABLE_LS_COLORS="true"
+
+# Uncomment the following line to disable auto-setting terminal title.
+# DISABLE_AUTO_TITLE="true"
+
+# Uncomment the following line to enable command auto-correction.
+# ENABLE_CORRECTION="true"
+
+# Uncomment the following line to display red dots whilst waiting for completion.
+# You can also set it to another string to have that shown instead of the default red dots.
+# e.g. COMPLETION_WAITING_DOTS="%F{yellow}waiting...%f"
+# Caution: this setting can cause issues with multiline prompts in zsh < 5.7.1 (see #5765)
+# COMPLETION_WAITING_DOTS="true"
+
+# Uncomment the following line if you want to disable marking untracked files
+# under VCS as dirty. This makes repository status check for large repositories
+# much, much faster.
+# DISABLE_UNTRACKED_FILES_DIRTY="true"
+
+# Uncomment the following line if you want to change the command execution time
+# stamp shown in the history command output.
+# You can set one of the optional three formats:
+# "mm/dd/yyyy"|"dd.mm.yyyy"|"yyyy-mm-dd"
+# or set a custom format using the strftime function format specifications,
+# see 'man strftime' for details.
+# HIST_STAMPS="mm/dd/yyyy"
+
+# Would you like to use another custom folder than $ZSH/custom?
+# ZSH_CUSTOM=/path/to/new-custom-folder
+
+# Which plugins would you like to load?
+# Standard plugins can be found in $ZSH/plugins/
+# Custom plugins may be added to $ZSH_CUSTOM/plugins/
+# Example format: plugins=(rails git textmate ruby lighthouse)
+# Add wisely, as too many plugins slow down shell startup.
+plugins=(
+    git
+    zsh-autosuggestions
+    vi-mode
+)
+
+
+source $ZSH/oh-my-zsh.sh
+
+# User configuration
+
+# export MANPATH="/usr/local/man:$MANPATH"
+
+# You may need to manually set your language environment
+# export LANG=en_US.UTF-8
+
+# Preferred editor for local and remote sessions
+# if [[ -n $SSH_CONNECTION ]]; then
+#   export EDITOR='vim'
+# else
+#   export EDITOR='nvim'
+# fi
+
+# Compilation flags
+# export ARCHFLAGS="-arch $(uname -m)"
+
+# Set personal aliases, overriding those provided by Oh My Zsh libs,
+# plugins, and themes. Aliases can be placed here, though Oh My Zsh
+# users are encouraged to define aliases within a top-level file in
+# the $ZSH_CUSTOM folder, with .zsh extension. Examples:
+# - $ZSH_CUSTOM/aliases.zsh
+# - $ZSH_CUSTOM/macos.zsh
+# For a full list of active aliases, run `alias`.
+#
+# Example aliases
+# alias zshconfig="mate ~/.zshrc"
+# alias ohmyzsh="mate ~/.oh-my-zsh"
+
+
+export PATH="$HOME/.cargo/bin:$PATH"
+
+eval "$(/opt/homebrew/bin/brew shellenv)"
+alias reload="source ~/.zshrc"
+
+alias rc="nvim ~/.zshrc"
+
+eval "$(zoxide init zsh)"
+# Set up fzf key bindings and fuzzy completion
+source <(fzf --zsh)
+
+# >>> mamba initialize >>>
+# !! Contents within this block are managed by 'micromamba shell init' !!
+export MAMBA_EXE='/opt/homebrew/bin/micromamba';
+export MAMBA_ROOT_PREFIX='/Users/will/mamba';
+__mamba_setup="$("$MAMBA_EXE" shell hook --shell zsh --root-prefix "$MAMBA_ROOT_PREFIX" 2> /dev/null)"
+if [ $? -eq 0 ]; then
+    eval "$__mamba_setup"
+else
+    alias micromamba="$MAMBA_EXE"  # Fallback on help from micromamba activate
+fi
+unset __mamba_setup
+# <<< mamba initialize <<<
+
+alias conda=micromamba
+
+export PATH="$HOME/.pixi/bin:$PATH"
+
+### MANAGED BY RANCHER DESKTOP START (DO NOT EDIT)
+export PATH="/Users/will/.rd/bin:$PATH"
+### MANAGED BY RANCHER DESKTOP END (DO NOT EDIT)
+export DOCKER_HOST="unix://$HOME/.rd/docker.sock"
+
+# Secrets loaded from pass (GPG-encrypted store). Values live in
+# ~/.passwordstore — never in this file. Rotate keys at the provider,
+# then: pass insert -m GEMINI_API_KEY
+# sec() caches decrypted values in ~/.cache/sec (0600, 1h TTL) to avoid
+# paying gpg overhead (~150ms/call) on every shell.
+sec() {
+  local cache="$HOME/.cache/sec/$1"
+  if [[ -s "$cache" && $(( $(date +%s) - $(stat -f %m "$cache") )) -lt 3600 ]]; then
+    export "$1=$(cat "$cache")"
+  elif [[ -n "$(pass show "$1" 2>/dev/null)" ]]; then
+    mkdir -p "$HOME/.cache/sec" && chmod 700 "$HOME/.cache/sec"
+    pass show "$1" >| "$cache" && chmod 600 "$cache"
+    export "$1=$(cat "$cache")"
+  fi
+}
+export GPG_TTY=$(tty)
+sec GEMINI_API_KEY
+# tools reading GOOGLE_GENERATIVE_AI_API_KEY get the same value:
+[[ -n "$(pass show GEMINI_API_KEY 2>/dev/null)" ]] && export GOOGLE_GENERATIVE_AI_API_KEY="$GEMINI_API_KEY"
+sec OPENCODE_GO_API_KEY
+
+# Toggl tokens: rotate at toggle.com, then: pass insert -m TOGGL_API_TOKEN
+export PATH="/opt/homebrew/opt/postgresql/bin:$PATH"
+export BROWSER="open -a 'Google Chrome'"
+export NVIM_JAVA_SYNTAX_FIX=1
+export PATH="/Users/will/.pixi/bin:$PATH"
+
+export SWORD_PATH="${HOME}/.sword"
+
+export XDG_CONFIG_HOME="${HOME}/.config/"
+PATH="$(go env GOPATH)/bin:$PATH"
+
+export PAGER=less
+
+# gh auth token — cached to a file (~110ms saved per shell); refresh manually
+_copilot_token() {
+  local f="$HOME/.cache/gh-copilot-token"
+  if [[ ! -s "$f" ]] || { [[ $(( $(date +%s) - $(stat -f %m "$f") )) -gt 3600 ]] && ! grep -q "$(cat "$f")" <(gh auth token 2>/dev/null); }; then
+    mkdir -p "$HOME/.cache" && gh auth token >| "$f" 2>/dev/null
+  fi
+  cat "$f" 2>/dev/null
+}
+export GITHUB_COPILOT_TOKEN=$(_copilot_token)
+
+
+
+# 1. Load the edit-command-line widget
+autoload -U edit-command-line
+zle -N edit-command-line
+
+# 2. Bind it to a shortcut (e.g., Ctrl-x followed by Ctrl-e)
+bindkey '^x^e' edit-command-line
+
+
+
+# bun completions
+[ -s "/Users/will/.bun/_bun" ] && source "/Users/will/.bun/_bun"
+
+# bun
+export PATH="$HOME/.local/share/bob/nightly/bin:$PATH"
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+alias oc=opencode
+# export GH_TOKEN=$(gh auth token)
+
+alias kb=kanban
+alias cat=bat
+
+# Content schedule check — was on every shell startup (~120ms).
+# Run manually or via cron when needed: check-schedule
+alias check-schedule="uv run /Users/will/github/personal/posts/scripts/check_schedule.py"
+
+
+alias rudolph="ssh pi"
+
+# nvm — lazy-loaded (~300ms saved on every shell, incl. each tmux pane).
+# Loading is deferred until you call nvm/node/npm/npx/corepack/yarn/pnpm.
+export NVM_DIR="$HOME/.config/nvm"
+_nvm_lazy() {
+  unset -f nvm node npm npx corepack yarn pnpm 2>/dev/null
+  [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+  [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+  "$@"
+}
+for _cmd in nvm node npm npx corepack yarn pnpm; do
+  eval "$_cmd() { _nvm_lazy $_cmd \"\$@\"; }"
+done
+unset _cmd
+# was: export PATH="$(gem environment gemdir)/bin:$PATH" (~70ms ruby spawn)
+export PATH="/opt/homebrew/lib/ruby/gems/3.3.0/bin:$PATH"
+export PATH="/opt/homebrew/opt/ruby@3.3/bin:$PATH"
+
+# compinit: oh-my-zsh already ran it; just add our zfunc dir to fpath.
+# (Two duplicate compinit runs removed — saved ~170ms.)
+fpath+=~/.zfunc
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+
+# Entire CLI shell completion
+source <(entire completion zsh) 2>/dev/null
+
+alias cc=claude
+
+
+# pass TUI: fuzzy-find secrets in an fzf popup, Enter copies to clipboard
+ptui() {
+  local store="${PASSWORD_STORE_DIR:-$HOME/.password-store}"
+  local sel
+  sel=$(find "$store" -type f -name '*.gpg' 2>/dev/null \
+    | sed "s|$store/||;s|\.gpg$||" | sort | fzf --prompt='pass> ' \
+    --preview='pass show {} 2>/dev/null | head -20' \
+    --preview-window=right:50%:wrap)
+  [[ -n "$sel" ]] && pass show -c "$sel"
+}

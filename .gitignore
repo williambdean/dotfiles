@@ -20,3 +20,9 @@ __pycache__/
 node_modules/
 package-lock.json
 package.json
+
+# Secret material — never track
+.gnupg/
+.passwordstore/
+*.gpg
+.zshenv.local

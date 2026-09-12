@@ -2,6 +2,7 @@
 # local machine
 ln -s $PWD/tmux/.tmux.conf $HOME/.tmux.conf
 ln -s $PWD/vim/.vimrc $HOME/.vimrc
+ln -sf $PWD/zsh/zshrc $HOME/.zshrc
 
 # OpenCode config (entire folder symlinked for all sessions)
 ln -s "$PWD/opencode" "$HOME/.config/opencode"
