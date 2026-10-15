@@ -11,6 +11,15 @@ repos:
     rev: v3.12.0-2
     hooks:
       - id: shfmt # prebuilt upstream executable
+  - repo: local
+    hooks:
+      - id: aerospace-app-ids
+        name: aerospace-app-ids
+        description: Verify if.app-id rules reference installed/running apps
+        language: system
+        entry: scripts/check-aerospace-app-ids.py
+        files: (^|/)aerospace\.toml$
+
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v6.0.0
     hooks:
