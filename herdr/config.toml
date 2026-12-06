@@ -1,0 +1,61 @@
+onboarding = false
+
+[keys]
+prefix = "ctrl+b"
+# Agent navigation (no alt/option: that is Aerospace's mod key)
+next_agent = "prefix+]"
+previous_agent = "prefix+["
+focus_agent = "prefix+shift+1..9"   # jump to agent by list position
+# Quick jump picker (shows every agent across spaces/machines)
+# (moved from prefix+g, which is GitHub now, mirrors tmux)
+goto = "prefix+a"
+# Space navigation (j/k, neovim-style; panes keep h/l + prefix+tab cycling)
+previous_workspace = "prefix+k"
+next_workspace = "prefix+j"
+workspace_picker = "prefix+w"   # searchable picker, all spaces
+# Freed so prefix+j/k can be spaces; use prefix+tab / prefix+shift+tab to cycle panes
+focus_pane_up = ""
+focus_pane_down = ""
+# Side-by-side split (herdr's split_vertical) on prefix+|
+split_vertical = "prefix+|"
+# Detach like tmux (default is prefix+q)
+detach = "prefix+d"
+# Cycle panes like tmux's `select-pane :.+ -Z`
+cycle_pane_next = "prefix+;"
+# Rename tab on prefix+,
+rename_tab = "prefix+comma"
+# Copy mode on prefix+v (visual, neovim-style; split lives on prefix+|)
+copy_mode = "prefix+v"
+
+# Open the focused pane's repo on GitHub, like tmux's bind g.
+# Must stay last: [[keys.command]] entries end the [keys] table.
+[[keys.command]]
+key = "prefix+g"
+type = "shell"
+command = "$HOME/github/dotfiles/scripts/herdr-gh-repo.sh"
+
+[ui.sound]
+enabled = false
+
+[ui]
+show_agent_labels_on_pane_borders = true
+
+# Attention queue instead of space-grouped (no repeated space names)
+agent_panel_sort = "priority"
+status_indicators = "dots"
+
+# One row per agent: state icon + tab + workspace,
+# e.g. "configuration dotfiles". Tabs are named with prefix+,.
+[ui.sidebar.agents]
+rows = [["state_icon", "tab", "workspace"]]
+
+[experimental]
+pane_history = false
+switch_ascii_input_source_in_prefix = true
+
+[theme]
+name = "gruvbox"
+auto_switch = false
+
+[ui.toast]
+delivery = "off"
