@@ -21,6 +21,13 @@ Install list:
 - fzf
 - tree-sitter-cli
 - prek
+- bat (used as `cat`)
+- zoxide (provides `z`, aliased to `cd`)
+- sesh (tmux session picker, bound to `<prefix> k`)
+- git-lfs (then `git lfs install`)
+- node (needed by Copilot in Neovim)
+- tpm (tmux plugins, see below)
+- OpenSuperWhisper (`brew install --cask opensuperwhisper`, voice to text)
 
 Others
 
@@ -34,6 +41,7 @@ git clone https://github.com/zsh-users/zsh-autosuggestions ${ZSH_CUSTOM:-~/.oh-m
 
 GitHub Scopes:
   - `admin:public_key`
+  - `admin:ssh_signing_key`
   - `gist`
   - `read:org`
   - `read:project`
@@ -42,5 +50,33 @@ GitHub Scopes:
 Good scopes to have.
 
 ```bash
-gh auth refresh --scopes admin:public_key,gist,read:org,read:project,repo
+gh auth refresh --scopes admin:public_key,admin:ssh_signing_key,gist,read:org,read:project,repo,workflow
 ```
+
+## New machine notes
+
+Things that are easy to forget on a fresh Mac. Keep this file free of
+anything private or client specific, since the repo is public.
+
+- **tmux plugins:** `git clone https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm`,
+  then `<prefix> I` inside tmux. `.tmux.conf` also expects `$DOTFILES` to be set.
+- **Neovim:** use the nightly build: `bob install nightly && bob use nightly`
+  (the config uses newer APIs such as `vim.hl.hl_op`). bob's `nvim-bin` is added to
+  `PATH` in `oh-my-zsh/environment.zsh`. Plugins install
+  on first launch via lazy.nvim.
+- **oh-my-zsh:** `setup.sh` links `oh-my-zsh/*.zsh` into `$ZSH_CUSTOM`. Enable
+  `zsh-autosuggestions` in `plugins=(...)` of `~/.zshrc` (`~/.zshrc` is not in this repo).
+- **Git:** `.gitconfig` signs commits with `~/.ssh/id_ed25519`. Create the key
+  (`ssh-keygen -t ed25519`) and add it to GitHub as an authentication key and a
+  signing key before linking the config, otherwise commits fail.
+- **fzf:** `oh-my-zsh/environment.zsh` runs `source <(fzf --zsh)` for Ctrl+T (files),
+  Ctrl+R (history) and Alt+C (cd).
+- **macOS defaults:** `scripts/macos.sh` sets faster key repeat. Log out and in
+  afterwards.
+- **Claude Code:** `claude/keybindings.json` is linked to `~/.claude/keybindings.json`
+  (Shift+Space inserts a newline). Only general settings belong in `claude/`.
+- **tmux copy mode** uses vi keys (`mode-keys vi`, `v` to select, `y` to copy).
+- **OpenSuperWhisper:** grant Microphone, Accessibility and Input Monitoring, choose
+  the Parakeet engine, and set the hotkey to `fn`. `scripts/macos.sh` turns off the
+  default fn/globe action (emoji picker). Quit and reopen the app after changing
+  permissions or the fn setting, otherwise the hotkey is not picked up.
