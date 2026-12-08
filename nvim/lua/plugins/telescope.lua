@@ -194,7 +194,7 @@ return {
       -- {
       --   "<leader>fd",
       --   function()
-      --     local dotfiles_dir = vim.fn.expand "$HOME/GitHub/dotfiles"
+      --     local dotfiles_dir = vim.fn.expand "$HOME/github/dotfiles"
       --     require("telescope.builtin").find_files {
       --       cwd = dotfiles_dir,
       --       search_dirs = { dotfiles_dir },

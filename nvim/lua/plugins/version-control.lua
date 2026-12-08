@@ -400,7 +400,7 @@ return {
     },
   },
   {
-    dir = "~/GitHub/neovim-plugins/octo.nvim",
+    dir = "~/github/neovim-plugins/octo.nvim",
     cmd = "Octo",
     keys = {
       {

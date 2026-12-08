@@ -157,7 +157,7 @@ require("lazy").setup {
       opts = {},
     },
     {
-      dir = "~/GitHub/neovim-plugins/toggl.nvim",
+      dir = "~/github/neovim-plugins/toggl.nvim",
       cmd = {
         "Toggl",
         "TogglInit",
@@ -170,7 +170,7 @@ require("lazy").setup {
       opts = {},
     },
     {
-      dir = "~/GitHub/neovim-plugins/go-to.nvim",
+      dir = "~/github/neovim-plugins/go-to.nvim",
       cmd = { "ShowCommands", "EditCommands", "AddCommand", "DeleteCommand" },
       opts = {
         display_only = false,
@@ -412,7 +412,9 @@ vim.api.nvim_create_autocmd({ "TermOpen", "TextYankPost" }, {
       vim.opt_local.number = false
       vim.opt_local.relativenumber = false
     else
-      vim.hl.hl_op { timeout = 250 }
+      -- hl_op only exists on newer (nightly) Neovim; on_yank is the stable API
+      local highlight = vim.hl.hl_op or vim.hl.on_yank
+      highlight { timeout = 250 }
     end
   end,
 })
