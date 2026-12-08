@@ -1,4 +1,5 @@
 alias c=clear
+alias cat=bat
 # Since I've been on windows recently...
 alias cls=clear
 
