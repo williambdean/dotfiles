@@ -20,3 +20,13 @@ cd ..
 
 # HEIC to PNG Folder Action
 bash "$PWD/scripts/install-heic-to-png.sh"
+
+# Claude Code config
+mkdir -p "$HOME/.claude"
+ln -sf "$PWD/claude/keybindings.json" "$HOME/.claude/keybindings.json"
+
+# macOS defaults (key repeat)
+bash "$PWD/scripts/macos.sh"
+
+# Git config
+ln -sf "$PWD/.gitconfig" "$HOME/.gitconfig"
