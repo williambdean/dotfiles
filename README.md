@@ -80,3 +80,6 @@ anything private or client specific, since the repo is public.
   the Parakeet engine, and set the hotkey to `fn`. `scripts/macos.sh` turns off the
   default fn/globe action (emoji picker). Quit and reopen the app after changing
   permissions or the fn setting, otherwise the hotkey is not picked up.
+- **Herdr:** `herdr/config.toml` is linked to `~/.config/herdr/config.toml`. The
+  `prefix+g` binding runs `scripts/herdr-gh-repo.sh` from `$HOME/github/dotfiles`, so
+  the repo has to live there. Run `herdr server reload-config` to pick up config changes.

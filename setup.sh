@@ -30,3 +30,7 @@ bash "$PWD/scripts/macos.sh"
 
 # Git config
 ln -sf "$PWD/.gitconfig" "$HOME/.gitconfig"
+
+# Herdr config (script bound to prefix+g is run in place from scripts/)
+mkdir -p "$HOME/.config/herdr"
+ln -sf "$PWD/herdr/config.toml" "$HOME/.config/herdr/config.toml"
