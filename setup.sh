@@ -18,6 +18,10 @@ for file in *.zsh; do
 done
 cd ..
 
+# Herdr TUI config (file symlink; ~/.config/herdr also holds sockets/logs)
+mkdir -p "$HOME/.config/herdr"
+ln -sfn "$PWD/herdr/config.toml" "$HOME/.config/herdr/config.toml"
+
 # HEIC to PNG Folder Action
 bash "$PWD/scripts/install-heic-to-png.sh"
 

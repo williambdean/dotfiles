@@ -2,18 +2,20 @@ onboarding = false
 
 [keys]
 prefix = "ctrl+b"
-# Agent navigation (no alt/option: that is Aerospace's mod key)
-next_agent = "prefix+]"
-previous_agent = "prefix+["
-focus_agent = "prefix+shift+1..9"   # jump to agent by list position
-# Quick jump picker (shows every agent across spaces/machines)
-# (moved from prefix+g, which is GitHub now, mirrors tmux)
-goto = "prefix+a"
-# Space navigation (j/k, neovim-style; panes keep h/l + prefix+tab cycling)
-previous_workspace = "prefix+k"
-next_workspace = "prefix+j"
+# Agent navigation (j/k, neovim-style; no alt/option: that is Aerospace's mod key)
+next_agent = "prefix+j"
+previous_agent = "prefix+k"
+focus_agent = "prefix+1..9"   # jump to agent by list position
+# Quick jump picker (shows every agent and terminal across
+# spaces/machines; moved from prefix+g, which is GitHub now).
+# prefix+a is the agents-only fzf picker below, mirroring tmux's
+# choose-agent.
+goto = "prefix+shift+a"
+# Space navigation ([ ], like unimpaired; panes keep h/l + prefix+tab cycling)
+previous_workspace = "prefix+["
+next_workspace = "prefix+]"
 workspace_picker = "prefix+w"   # searchable picker, all spaces
-# Freed so prefix+j/k can be spaces; use prefix+tab / prefix+shift+tab to cycle panes
+# Freed so prefix+j/k can be agents; panes cycle on prefix+;
 focus_pane_up = ""
 focus_pane_down = ""
 # Side-by-side split (herdr's split_vertical) on prefix+|
@@ -24,8 +26,20 @@ detach = "prefix+d"
 cycle_pane_next = "prefix+;"
 # Rename tab on prefix+,
 rename_tab = "prefix+comma"
+# Jump to tab 1-9 on Shift+1..9 (agents own the plain digits)
+switch_tab = "prefix+shift+1..9"
+# Move tabs left/right (vim < / >, Shift+, / Shift+.)
+move_tab_previous = "prefix+shift+comma"
+move_tab_next = "prefix+shift+period"
+# Jump back to the last focused pane/tab (tmux prefix+L)
+last_pane = "prefix+shift+l"
+swap_pane_right = ""   # freed for last_pane
 # Copy mode on prefix+v (visual, neovim-style; split lives on prefix+|)
 copy_mode = "prefix+v"
+# Toggle between the latest agent pane and the latest terminal pane
+# (default rename-tab key, moved to prefix+comma). Needs the
+# tab_bar_right status command below to track recent focus.
+# (prefix+shift+t was free; lowercase prefix+t also unbound)
 
 # Open the focused pane's repo on GitHub, like tmux's bind g.
 # Must stay last: [[keys.command]] entries end the [keys] table.
@@ -34,11 +48,59 @@ key = "prefix+g"
 type = "shell"
 command = "$HOME/github/dotfiles/scripts/herdr-gh-repo.sh"
 
+# Toggle latest agent <-> latest terminal pane.
+[[keys.command]]
+key = "prefix+shift+t"
+type = "shell"
+command = "$HOME/github/dotfiles/scripts/herdr-toggle-agent-terminal.sh"
+description = "toggle latest agent / latest terminal"
+
+# Sesh session picker (sesh drives herdr directly since v2.35.0),
+# mirrors tmux's bind k fzf-tmux popup. Lowercase prefix+k is
+# previous_agent, so the picker lives on capital K.
+[[keys.command]]
+key = "prefix+shift+k"
+type = "popup"
+# Popup commands do not inherit HERDR_ENV, so sesh's auto
+# multiplexer detection would pick tmux (server still running)
+# and try tmux sessions that herdr cannot switch to. Force the
+# herdr backend explicitly.
+command = "HERDR_ENV=1 sesh connect \"$(HERDR_ENV=1 sesh list --icons | fzf --no-sort --ansi --reverse)\""
+description = "sesh session picker"
+width = "80%"
+height = "80%"
+
+# Agents-only picker. The native goto picker also lists terminal
+# panes; this fzf popup lists just agents with status dots.
+[[keys.command]]
+key = "prefix+a"
+type = "popup"
+command = "$HOME/github/dotfiles/scripts/herdr-agent-picker.sh"
+description = "agent picker"
+width = "80%"
+height = "80%"
+
+# Cycle to the next idle agent (panel priority order, wraps
+# around). prefix+period is free: swap_pane_right was unbound.
+[[keys.command]]
+key = "prefix+period"
+type = "shell"
+command = "$HOME/github/dotfiles/scripts/herdr-agent-next-idle.sh"
+description = "next idle agent"
+
+
 [ui.sound]
 enabled = false
 
 [ui]
 show_agent_labels_on_pane_borders = true
+
+# Silent status command that logs which pane kind (agent vs terminal)
+# was last focused, for the prefix+T toggle. Outputs nothing.
+# (inline tables must be a single TOML line)
+tab_bar_right = [
+  { type = "command", command = "$HOME/github/dotfiles/scripts/herdr-focus-state.sh", interval_seconds = 2, timeout_seconds = 2 },
+]
 
 # Attention queue instead of space-grouped (no repeated space names)
 agent_panel_sort = "priority"
