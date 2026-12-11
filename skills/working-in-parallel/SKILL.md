@@ -153,19 +153,60 @@ Or use a subshell to avoid affecting your current shell session:
 (cd worktrees/<name> && <your-command>)
 ```
 
-## Removing a worktree
+## Merging a PR
 
-Once a branch has been merged (or abandoned), clean up the worktree and branch:
+Squash is the preferred merge style. Before merging, check what the repo allows:
 
 ```bash
-# Remove the worktree directory
-git worktree remove worktrees/<name>
-
-# Delete the local branch
-git branch -d <branch-name>
+gh repo view --json squashMergeAllowed,mergeCommitAllowed,rebaseMergeAllowed
 ```
 
-Use `-D` instead of `-d` to force-delete an unmerged branch.
+If squash is allowed, use it:
+
+```bash
+gh pr merge <number> --squash --delete-branch
+```
+
+If squash is turned off, or the repo's history shows it uses merge commits or rebase
+(`git log --oneline --first-parent main` shows `Merge pull request #...` commits, or
+no `(#N)` suffixes), say so and ask which style to use rather than picking one.
+
+## After a PR merges: clean up
+
+Merging is not the last step. As soon as a PR is merged (by you or anyone else),
+clean up its local state in the same session, so `worktrees/` and `git branch` only
+ever show work in progress:
+
+```bash
+# 1. Update main at the repo root and drop deleted remote branches
+git pull --ff-only origin main
+git fetch --prune
+
+# 2. Remove the branch's worktree (if it has one); stop if it has uncommitted changes
+git -C worktrees/<name> status --short
+git worktree remove worktrees/<name>
+
+# 3. Delete the local branch
+git branch -D <branch-name>
+```
+
+Use `-D` after a squash or rebase merge: the branch's commits never land on `main`, so
+`git branch -d` refuses even though the work is merged. Check the PR really merged
+first (`gh pr view <branch-name> --json state` says `MERGED`). For an abandoned
+branch, the same steps apply once you're sure nothing on it is wanted.
+
+`gh pr merge --squash --delete-branch` deletes the remote branch, and the local one
+too when it isn't checked out in a worktree; steps 2 and 3 cover the rest.
+
+Then check nothing else is left behind:
+
+```bash
+git worktree list
+git branch -vv   # a branch marked [gone] had its remote deleted: clean it up too
+```
+
+Other open PRs that conflict with what just merged need `main` merged or rebased in
+(see "Updating from main").
 
 To prune stale worktree metadata (e.g. after a directory was deleted manually):
 
