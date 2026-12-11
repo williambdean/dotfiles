@@ -47,6 +47,7 @@ feat/chore/perf/fix/etc: <title>
 - Use casual but precise language
 - Be brief
 - Focus on the "why" not the "what"
+- No filler: no thanks, praise, apologies, recaps of what was said, or sign-offs
 
 ## Examples
 

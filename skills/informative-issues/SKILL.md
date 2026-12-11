@@ -338,6 +338,7 @@ chore: <short description>
 - Don't use em-dash
 - Casual but precise language
 - Focus on the "why" not the "what"
+- No filler: no thanks, praise, apologies, recaps of what was said, or sign-offs
 - Use GitHub Flavored Markdown
 
 ## Examples
