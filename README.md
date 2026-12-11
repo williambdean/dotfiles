@@ -83,3 +83,11 @@ anything private or client specific, since the repo is public.
 - **Herdr:** `herdr/config.toml` is linked to `~/.config/herdr/config.toml`. The
   `prefix+g` binding runs `scripts/herdr-gh-repo.sh` from `$HOME/github/dotfiles`, so
   the repo has to live there. Run `herdr server reload-config` to pick up config changes.
+- **`git commit` fails with `Couldn't get agent socket?`:** the ssh-agent used for
+  commit signing is unreachable. Inside herdr, `SSH_AUTH_SOCK` is the link
+  `~/.config/herdr/herdr.sock.agent`, which can be left pointing at a socket that no
+  longer exists. `oh-my-zsh/ssh-agent.zsh` fixes this when a shell starts: it starts an
+  agent on `~/.ssh/agent.sock`, repoints the herdr link at it and loads
+  `~/.ssh/id_ed25519` (passphrase from Keychain). For a shell that's already open,
+  run `source $ZSH_CUSTOM/ssh-agent.zsh`, or by hand:
+  `eval "$(ssh-agent -s)" && ln -sfn "$SSH_AUTH_SOCK" ~/.config/herdr/herdr.sock.agent && ssh-add --apple-use-keychain ~/.ssh/id_ed25519`.
